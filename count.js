@@ -10,7 +10,9 @@
   async function hit(k){
     if (busy[k] || get(k)==='sent' || get(k)==='blocked') return;
     set(k,'due'); if (!navigator.onLine) return; busy[k] = true;                                  // offline: stays due, sent later
-    try { await fetch((window.DIU_COUNT_TEST||BASE)+k+'.txt', {mode:'no-cors', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'}); set(k,'sent'); } catch {}
+    // GitHub counts at its first reply; the file itself may never finish loading in a browser, so 5 quiet seconds means sent. No connection fails at once.
+    const wait = new Promise(r => setTimeout(r,5000));
+    try { await Promise.race([fetch((window.DIU_COUNT_TEST||BASE)+k+'.txt', {mode:'no-cors', cache:'no-store', credentials:'omit', referrerPolicy:'no-referrer'}), wait]); set(k,'sent'); } catch {}
     busy[k] = false;
   }
   const standalone = matchMedia('(display-mode: standalone)').matches || navigator.standalone === true;
